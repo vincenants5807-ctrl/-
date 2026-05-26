@@ -1,0 +1,1365 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VitalFlow — 健康管理仪表盘</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #f5f0e8;
+            --bg-deep: #ece5d8;
+            --surface: #ffffff;
+            --surface-alt: #faf7f2;
+            --accent: #2d6a4f;
+            --accent-light: #40916c;
+            --accent-glow: #52b788;
+            --warm: #e07a5f;
+            --warm-light: #f2cc8f;
+            --text-primary: #2b2b2b;
+            --text-secondary: #5c5c5c;
+            --text-muted: #9a9590;
+            --border: #e0dbd3;
+            --shadow-sm: 0 1px 3px rgba(43,43,43,0.06);
+            --shadow-md: 0 4px 20px rgba(43,43,43,0.08);
+            --shadow-lg: 0 12px 40px rgba(43,43,43,0.1);
+            --radius: 16px;
+            --radius-sm: 10px;
+        }
+
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: var(--bg);
+            color: var(--text-primary);
+            line-height: 1.7;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        body::before {
+            content: '';
+            position: fixed; inset: 0;
+            background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.03'/%3E%3C/svg%3E");
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* ── Header ── */
+        .header {
+            padding: 24px 40px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            background: rgba(245,240,232,0.85);
+            backdrop-filter: blur(20px);
+            z-index: 100;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: 0.02em;
+        }
+
+        .logo span { color: var(--warm); }
+
+        .header-date {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .streak-badge {
+            background: linear-gradient(135deg, var(--accent), var(--accent-glow));
+            color: #fff;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(82,183,136,0.3); }
+            50% { box-shadow: 0 0 0 8px rgba(82,183,136,0); }
+        }
+
+        /* ── Main Grid ── */
+        .main {
+            max-width: 1320px;
+            margin: 0 auto;
+            padding: 32px 40px 80px;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            grid-template-rows: auto auto auto auto;
+            gap: 24px;
+        }
+
+        .card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 28px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            opacity: 0;
+            animation: fadeUp 0.6s ease forwards;
+        }
+
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .card:nth-child(1) { animation-delay: 0.05s; }
+        .card:nth-child(2) { animation-delay: 0.1s; }
+        .card:nth-child(3) { animation-delay: 0.15s; }
+        .card:nth-child(4) { animation-delay: 0.2s; }
+        .card:nth-child(5) { animation-delay: 0.25s; }
+        .card:nth-child(6) { animation-delay: 0.3s; }
+        .card:nth-child(7) { animation-delay: 0.35s; }
+        .card:nth-child(8) { animation-delay: 0.4s; }
+        .card:nth-child(9) { animation-delay: 0.45s; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .card-title {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.05rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title .icon {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1rem;
+        }
+
+        /* ── Hero Stats ── */
+        .hero-stats {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            padding: 0;
+            background: none;
+            border: none;
+            box-shadow: none;
+        }
+
+        .hero-stats:hover { transform: none; box-shadow: none; }
+
+        .stat-card {
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 24px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-sm);
+            position: relative;
+            overflow: hidden;
+            opacity: 0;
+            animation: fadeUp 0.6s ease forwards;
+        }
+
+        .stat-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+        }
+
+        .stat-card:nth-child(1)::after { background: var(--accent); }
+        .stat-card:nth-child(2)::after { background: var(--warm); }
+        .stat-card:nth-child(3)::after { background: #457b9d; }
+        .stat-card:nth-child(4)::after { background: var(--warm-light); }
+
+        .stat-card:nth-child(1) { animation-delay: 0.05s; }
+        .stat-card:nth-child(2) { animation-delay: 0.1s; }
+        .stat-card:nth-child(3) { animation-delay: 0.15s; }
+        .stat-card:nth-child(4) { animation-delay: 0.2s; }
+
+        .stat-card:hover {
+            transform: translateY(-3px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .stat-label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            font-weight: 500;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 2.2rem;
+            font-weight: 700;
+            line-height: 1.1;
+        }
+
+        .stat-unit {
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-weight: 300;
+            margin-left: 4px;
+        }
+
+        .stat-change {
+            margin-top: 10px;
+            font-size: 0.78rem;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .stat-change.up { color: var(--accent); }
+        .stat-change.down { color: var(--warm); }
+
+        /* ── BMI Calculator ── */
+        .bmi-card { grid-column: span 1; }
+
+        .bmi-inputs {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .input-group label {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            font-weight: 500;
+            letter-spacing: 0.04em;
+        }
+
+        .input-group input, .input-group select {
+            padding: 10px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.95rem;
+            color: var(--text-primary);
+            background: var(--surface-alt);
+            transition: border-color 0.2s ease;
+            outline: none;
+        }
+
+        .input-group input:focus, .input-group select:focus {
+            border-color: var(--accent);
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.9rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            letter-spacing: 0.02em;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-light);
+            letter-spacing: 0.08em;
+        }
+
+        .bmi-result {
+            margin-top: 18px;
+            padding: 18px;
+            background: var(--surface-alt);
+            border-radius: var(--radius-sm);
+            text-align: center;
+            display: none;
+        }
+
+        .bmi-result.show { display: block; animation: fadeUp 0.4s ease; }
+
+        .bmi-number {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 2.8rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+
+        .bmi-label {
+            font-size: 0.85rem;
+            margin-top: 6px;
+            font-weight: 500;
+        }
+
+        .bmi-bar-track {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(to right, #457b9d, var(--accent-glow), var(--warm-light), var(--warm));
+            margin-top: 14px;
+            position: relative;
+        }
+
+        .bmi-bar-marker {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--surface);
+            border: 3px solid var(--accent);
+            position: absolute;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            transition: left 0.5s ease;
+            box-shadow: var(--shadow-sm);
+        }
+
+        /* ── Water Tracker ── */
+        .water-card { grid-column: span 1; }
+
+        .water-ring-container {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .water-ring {
+            position: relative;
+            width: 160px;
+            height: 160px;
+        }
+
+        .water-ring svg {
+            transform: rotate(-90deg);
+        }
+
+        .water-ring-bg {
+            fill: none;
+            stroke: var(--bg-deep);
+            stroke-width: 10;
+        }
+
+        .water-ring-fill {
+            fill: none;
+            stroke: var(--accent-glow);
+            stroke-width: 10;
+            stroke-linecap: round;
+            stroke-dasharray: 408;
+            stroke-dashoffset: 408;
+            transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .water-ring-text {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .water-ring-text .amount {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .water-ring-text .goal {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .water-cups {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .water-cup {
+            aspect-ratio: 1;
+            border: 2px solid var(--border);
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: var(--surface-alt);
+        }
+
+        .water-cup.filled {
+            background: rgba(82,183,136,0.12);
+            border-color: var(--accent-glow);
+        }
+
+        .water-cup:hover {
+            border-color: var(--accent);
+            transform: scale(1.05);
+        }
+
+        /* ── Exercise Logger ── */
+        .exercise-card { grid-column: span 1; }
+
+        .exercise-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 260px;
+            overflow-y: auto;
+        }
+
+        .exercise-item {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 14px;
+            background: var(--surface-alt);
+            border-radius: var(--radius-sm);
+            transition: background 0.2s ease;
+        }
+
+        .exercise-item:hover { background: var(--bg-deep); }
+
+        .exercise-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+            flex-shrink: 0;
+        }
+
+        .exercise-icon.run { background: rgba(82,183,136,0.15); }
+        .exercise-icon.yoga { background: rgba(224,122,95,0.15); }
+        .exercise-icon.swim { background: rgba(69,123,157,0.15); }
+        .exercise-icon.bike { background: rgba(242,204,143,0.2); }
+
+        .exercise-info { flex: 1; }
+
+        .exercise-info .name {
+            font-size: 0.88rem;
+            font-weight: 500;
+        }
+
+        .exercise-info .detail {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .exercise-cal {
+            font-family: 'Noto Serif SC', serif;
+            font-weight: 700;
+            font-size: 0.95rem;
+            color: var(--warm);
+        }
+
+        .add-exercise-form {
+            margin-top: 16px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .add-exercise-form input, .add-exercise-form select {
+            flex: 1;
+            padding: 9px 12px;
+            border: 1.5px solid var(--border);
+            border-radius: var(--radius-sm);
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.85rem;
+            background: var(--surface-alt);
+            color: var(--text-primary);
+            outline: none;
+        }
+
+        .add-exercise-form input:focus, .add-exercise-form select:focus {
+            border-color: var(--accent);
+        }
+
+        .add-exercise-form .btn {
+            padding: 9px 14px;
+            font-size: 1rem;
+        }
+
+        /* ── Sleep Tracker ── */
+        .sleep-card { grid-column: span 1; }
+
+        .sleep-bars {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+            height: 120px;
+            padding: 0 4px;
+            margin-bottom: 16px;
+        }
+
+        .sleep-bar-group {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            height: 100%;
+            justify-content: flex-end;
+        }
+
+        .sleep-bar {
+            width: 100%;
+            border-radius: 6px 6px 2px 2px;
+            transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            cursor: pointer;
+            min-height: 4px;
+        }
+
+        .sleep-bar::after {
+            content: attr(data-hours);
+            position: absolute;
+            top: -22px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+
+        .sleep-bar:hover::after { opacity: 1; }
+
+        .sleep-bar.good { background: var(--accent-glow); }
+        .sleep-bar.ok { background: var(--warm-light); }
+        .sleep-bar.bad { background: var(--warm); }
+
+        .sleep-day {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .sleep-avg {
+            text-align: center;
+            padding: 14px;
+            background: var(--surface-alt);
+            border-radius: var(--radius-sm);
+        }
+
+        .sleep-avg .val {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .sleep-avg .lbl {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        /* ── Daily Tips ── */
+        .tips-card {
+            grid-column: span 1;
+            background: linear-gradient(135deg, #2d6a4f, #40916c);
+            color: #fff;
+            border: none;
+        }
+
+        .tips-card .card-title {
+            color: #fff;
+        }
+
+        .tip-quote {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 1.15rem;
+            line-height: 1.9;
+            margin-bottom: 20px;
+            opacity: 0.95;
+        }
+
+        .tip-meta {
+            font-size: 0.78rem;
+            opacity: 0.7;
+        }
+
+        .next-tip-btn {
+            margin-top: 18px;
+            padding: 10px 20px;
+            background: rgba(255,255,255,0.15);
+            border: 1.5px solid rgba(255,255,255,0.3);
+            border-radius: var(--radius-sm);
+            color: #fff;
+            font-family: 'Noto Sans SC', sans-serif;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .next-tip-btn:hover {
+            background: rgba(255,255,255,0.25);
+            letter-spacing: 0.06em;
+        }
+
+        /* ── Heart Rate ── */
+        .heart-card { grid-column: span 1; }
+
+        .heart-display {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .heart-bpm {
+            font-family: 'Noto Serif SC', serif;
+            font-size: 3.2rem;
+            font-weight: 700;
+            color: var(--warm);
+            display: inline-flex;
+            align-items: baseline;
+            gap: 6px;
+        }
+
+        .heart-bpm .unit {
+            font-size: 1rem;
+            color: var(--text-muted);
+            font-weight: 300;
+        }
+
+        .heartbeat {
+            display: inline-block;
+            animation: heartbeat 1.2s ease-in-out infinite;
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            15% { transform: scale(1.15); }
+            30% { transform: scale(1); }
+            45% { transform: scale(1.1); }
+        }
+
+        .heart-wave {
+            height: 60px;
+            margin: 16px 0;
+            position: relative;
+            overflow: hidden;
+            border-radius: 8px;
+            background: var(--surface-alt);
+        }
+
+        .wave-line {
+            position: absolute;
+            top: 50%;
+            left: 0;
+            width: 200%;
+            height: 2px;
+            transform: translateY(-50%);
+        }
+
+        .wave-line svg {
+            width: 100%;
+            height: 60px;
+            animation: wave-scroll 3s linear infinite;
+        }
+
+        @keyframes wave-scroll {
+            from { transform: translateX(0); }
+            to { transform: translateX(-50%); }
+        }
+
+        .heart-zones {
+            display: flex;
+            gap: 8px;
+        }
+
+        .heart-zone {
+            flex: 1;
+            text-align: center;
+            padding: 10px 6px;
+            border-radius: var(--radius-sm);
+            background: var(--surface-alt);
+        }
+
+        .heart-zone .zone-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+
+        .heart-zone .zone-val {
+            font-weight: 700;
+            font-size: 0.85rem;
+        }
+
+        .heart-zone.rest .zone-val { color: #457b9d; }
+        .heart-zone.normal .zone-val { color: var(--accent); }
+        .heart-zone.active .zone-val { color: var(--warm); }
+
+        /* ── Weekly Plan ── */
+        .plan-card { grid-column: span 2; }
+
+        .plan-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 10px;
+        }
+
+        .plan-day {
+            text-align: center;
+            padding: 14px 8px;
+            background: var(--surface-alt);
+            border-radius: var(--radius-sm);
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .plan-day:hover {
+            background: var(--bg-deep);
+            transform: translateY(-2px);
+        }
+
+        .plan-day.today {
+            background: var(--accent);
+            color: #fff;
+        }
+
+        .plan-day .day-name {
+            font-size: 0.7rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 8px;
+            opacity: 0.7;
+        }
+
+        .plan-day .day-emoji { font-size: 1.4rem; margin-bottom: 6px; }
+
+        .plan-day .day-task {
+            font-size: 0.72rem;
+            line-height: 1.4;
+            color: var(--text-secondary);
+        }
+
+        .plan-day.today .day-task { color: rgba(255,255,255,0.85); }
+        .plan-day.today .day-name { opacity: 0.85; }
+
+        .plan-day.completed {
+            position: relative;
+        }
+
+        .plan-day.completed::after {
+            content: '✓';
+            position: absolute;
+            top: 6px;
+            right: 8px;
+            font-size: 0.7rem;
+            color: var(--accent);
+            font-weight: 700;
+        }
+
+        .plan-day.today.completed::after { color: #fff; }
+
+        /* ── Mood Tracker ── */
+        .mood-card { grid-column: span 1; }
+
+        .mood-selector {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .mood-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            background: var(--surface-alt);
+            font-size: 1.3rem;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .mood-btn:hover, .mood-btn.active {
+            border-color: var(--accent);
+            transform: scale(1.15);
+            box-shadow: 0 4px 12px rgba(45,106,79,0.2);
+        }
+
+        .mood-btn.active {
+            background: rgba(82,183,136,0.1);
+        }
+
+        .mood-history {
+            display: flex;
+            gap: 6px;
+            align-items: flex-end;
+            justify-content: center;
+            height: 60px;
+        }
+
+        .mood-dot {
+            width: 24px;
+            border-radius: 50% 50% 4px 4px;
+            transition: height 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .mood-dot::after {
+            content: attr(data-label);
+            position: absolute;
+            bottom: -18px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        /* ── Responsive ── */
+        @media (max-width: 1100px) {
+            .main {
+                grid-template-columns: 1fr 1fr;
+                padding: 20px;
+            }
+            .hero-stats { grid-template-columns: repeat(2, 1fr); }
+            .plan-card { grid-column: span 2; }
+        }
+
+        @media (max-width: 700px) {
+            .header { padding: 16px 20px; }
+            .main {
+                grid-template-columns: 1fr;
+                padding: 16px;
+                gap: 16px;
+            }
+            .hero-stats { grid-template-columns: 1fr 1fr; grid-column: span 1; }
+            .plan-card { grid-column: span 1; }
+            .plan-grid { grid-template-columns: repeat(7, 1fr); gap: 4px; }
+            .stat-value { font-size: 1.6rem; }
+        }
+
+        /* ── Scrollbar ── */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+        /* ── Footer ── */
+        .footer {
+            text-align: center;
+            padding: 30px;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+            max-width: 1320px;
+            margin: 0 auto;
+        }
+
+        .footer a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="logo">Vital<span>Flow</span></div>
+        <div class="header-right">
+            <div class="streak-badge">🔥 连续打卡 <span id="streakCount">7</span> 天</div>
+            <div class="header-date" id="headerDate"></div>
+        </div>
+    </header>
+
+    <!-- Main Dashboard -->
+    <main class="main">
+
+        <!-- Hero Stats -->
+        <section class="hero-stats">
+            <div class="stat-card">
+                <div class="stat-label">今日步数</div>
+                <div class="stat-value" id="stepsValue">8,432</div>
+                <div class="stat-change up">↑ 12% 较昨日</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">消耗热量</div>
+                <div class="stat-value">1,847<span class="stat-unit">kcal</span></div>
+                <div class="stat-change up">↑ 8% 较昨日</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">活动时间</div>
+                <div class="stat-value">47<span class="stat-unit">min</span></div>
+                <div class="stat-change down">↓ 5% 较昨日</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">站立次数</div>
+                <div class="stat-value">9<span class="stat-unit">次</span></div>
+                <div class="stat-change up">已达目标</div>
+            </div>
+        </section>
+
+        <!-- BMI Calculator -->
+        <div class="card bmi-card">
+            <div class="card-title">
+                <span class="icon" style="background:rgba(82,183,136,0.12)">⚖️</span>
+                BMI 计算器
+            </div>
+            <div class="bmi-inputs">
+                <div class="input-group">
+                    <label>身高 (cm)</label>
+                    <input type="number" id="heightInput" placeholder="170" value="172">
+                </div>
+                <div class="input-group">
+                    <label>体重 (kg)</label>
+                    <input type="number" id="weightInput" placeholder="65" value="68">
+                </div>
+                <button class="btn btn-primary" onclick="calcBMI()">计算 BMI</button>
+            </div>
+            <div class="bmi-result" id="bmiResult">
+                <div class="bmi-number" id="bmiNumber">23.0</div>
+                <div class="bmi-label" id="bmiLabel">正常范围</div>
+                <div class="bmi-bar-track">
+                    <div class="bmi-bar-marker" id="bmiMarker" style="left:46%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Water Tracker -->
+        <div class="card water-card">
+            <div class="card-title">
+                <span class="icon" style="background:rgba(69,123,157,0.12)">💧</span>
+                饮水追踪
+            </div>
+            <div class="water-ring-container">
+                <div class="water-ring">
+                    <svg width="160" height="160" viewBox="0 0 160 160">
+                        <circle class="water-ring-bg" cx="80" cy="80" r="65"/>
+                        <circle class="water-ring-fill" id="waterRing" cx="80" cy="80" r="65"/>
+                    </svg>
+                    <div class="water-ring-text">
+                        <div class="amount" id="waterAmount">0</div>
+                        <div class="goal">/ 2000 ml</div>
+                    </div>
+                </div>
+            </div>
+            <div class="water-cups" id="waterCups"></div>
+        </div>
+
+        <!-- Exercise Logger -->
+        <div class="card exercise-card">
+            <div class="card-title">
+                <span class="icon" style="background:rgba(224,122,95,0.12)">🏃</span>
+                运动记录
+            </div>
+            <div class="exercise-list" id="exerciseList"></div>
+            <div class="add-exercise-form">
+                <select id="exerciseType">
+                    <option value="run">🏃 跑步</option>
+                    <option value="yoga">🧘 瑜伽</option>
+                    <option value="swim">🏊 游泳</option>
+                    <option value="bike">🚴 骑行</option>
+                </select>
+                <input type="number" id="exerciseMin" placeholder="分钟" style="max-width:80px">
+                <button class="btn btn-primary" onclick="addExercise()">+</button>
+            </div>
+        </div>
+
+        <!-- Sleep Tracker -->
+        <div class="card sleep-card">
+            <div class="card-title">
+                <span class="icon" style="background:rgba(69,123,157,0.12)">🌙</span>
+                睡眠记录
+            </div>
+            <div class="sleep-bars" id="sleepBars"></div>
+            <div class="sleep-avg">
+                <div class="val" id="sleepAvg">7.3h</div>
+                <div class="lbl">本周平均睡眠</div>
+            </div>
+        </div>
+
+        <!-- Daily Tips -->
+        <div class="card tips-card">
+            <div class="card-title">
+                <span class="icon" style="background:rgba(255,255,255,0.15)">💡</span>
+                健康小贴士
+            </div>
+            <div class="tip-quote" id="tipQuote">每天保持充足的饮水量（约2000ml），可以帮助身体排毒、促进新陈代谢，还能改善皮肤状态。建议每隔一小时喝一小杯水。</div>
+            <div class="tip-meta" id="tipMeta">— 饮水健康 · 第 1 则</div>
+            <button class="next-tip-btn" onclick="nextTip()">下一条 →</button>
+        </div>
+
+        <!-- Heart Rate -->
+        <div class="card heart-card">
+            <div class="card-title">
+                <span class="icon" style="background:rgba(224,122,95,0.12)">❤️</span>
+                心率监测
+            </div>
+            <div class="heart-display">
+                <div class="heart-bpm">
+                    <span class="heartbeat">♥</span>
+                    <span id="heartRate">72</span>
+                    <span class="unit">BPM</span>
+                </div>
+            </div>
+            <div class="heart-wave">
+                <div class="wave-line">
+                    <svg viewBox="0 0 800 60" preserveAspectRatio="none">
+                        <path d="M0,30 L40,30 L50,10 L55,50 L60,20 L65,40 L70,30 L120,30 L130,10 L135,50 L140,20 L145,40 L150,30 L200,30 L210,10 L215,50 L220,20 L225,40 L230,30 L280,30 L290,10 L295,50 L300,20 L305,40 L310,30 L360,30 L370,10 L375,50 L380,20 L385,40 L390,30 L440,30 L450,10 L455,50 L460,20 L465,40 L470,30 L520,30 L530,10 L535,50 L540,20 L545,40 L550,30 L600,30 L610,10 L615,50 L620,20 L625,40 L630,30 L680,30 L690,10 L695,50 L700,20 L705,40 L710,30 L800,30" fill="none" stroke="var(--warm)" stroke-width="2" opacity="0.6"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="heart-zones">
+                <div class="heart-zone rest">
+                    <div class="zone-label">静息</div>
+                    <div class="zone-val">62</div>
+                </div>
+                <div class="heart-zone normal">
+                    <div class="zone-label">正常</div>
+                    <div class="zone-val">72</div>
+                </div>
+                <div class="heart-zone active">
+                    <div class="zone-label">运动</div>
+                    <div class="zone-val">138</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Weekly Plan -->
+        <div class="card plan-card">
+            <div class="card-title">
+                <span class="icon" style="background:rgba(242,204,143,0.2)">📅</span>
+                本周健康计划
+            </div>
+            <div class="plan-grid" id="planGrid"></div>
+        </div>
+
+        <!-- Mood Tracker -->
+        <div class="card mood-card">
+            <div class="card-title">
+                <span class="icon" style="background:rgba(242,204,143,0.2)">😊</span>
+                今日心情
+            </div>
+            <div class="mood-selector" id="moodSelector">
+                <button class="mood-btn" data-mood="1" onclick="setMood(1)">😫</button>
+                <button class="mood-btn" data-mood="2" onclick="setMood(2)">😔</button>
+                <button class="mood-btn" data-mood="3" onclick="setMood(3)">😐</button>
+                <button class="mood-btn" data-mood="4" onclick="setMood(4)">🙂</button>
+                <button class="mood-btn" data-mood="5" onclick="setMood(5)">😄</button>
+            </div>
+            <div class="mood-history" id="moodHistory"></div>
+        </div>
+
+    </main>
+
+    <footer class="footer">
+        VitalFlow 健康管理仪表盘 · 开源项目 · <a href="https://github.com" target="_blank">GitHub</a>
+    </footer>
+
+    <script>
+        // ── Date ──
+        const now = new Date();
+        const days = ['日','一','二','三','四','五','六'];
+        document.getElementById('headerDate').textContent =
+            `${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日 星期${days[now.getDay()]}`;
+
+        // ── BMI ──
+        function calcBMI() {
+            const h = parseFloat(document.getElementById('heightInput').value) / 100;
+            const w = parseFloat(document.getElementById('weightInput').value);
+            if (!h || !w) return;
+            const bmi = (w / (h * h)).toFixed(1);
+            const el = document.getElementById('bmiResult');
+            const num = document.getElementById('bmiNumber');
+            const lbl = document.getElementById('bmiLabel');
+            const marker = document.getElementById('bmiMarker');
+
+            num.textContent = bmi;
+            el.classList.add('show');
+
+            let pct = Math.min(Math.max((bmi - 14) / 26 * 100, 0), 100);
+            marker.style.left = pct + '%';
+
+            if (bmi < 18.5) {
+                lbl.textContent = '偏瘦'; num.style.color = '#457b9d';
+            } else if (bmi < 24) {
+                lbl.textContent = '正常范围'; num.style.color = 'var(--accent)';
+            } else if (bmi < 28) {
+                lbl.textContent = '偏胖'; num.style.color = 'var(--warm-light)';
+            } else {
+                lbl.textContent = '肥胖'; num.style.color = 'var(--warm)';
+            }
+        }
+        calcBMI();
+
+        // ── Water ──
+        let waterCount = 0;
+        const totalCups = 8;
+        const cupsEl = document.getElementById('waterCups');
+        for (let i = 0; i < totalCups; i++) {
+            const cup = document.createElement('div');
+            cup.className = 'water-cup';
+            cup.textContent = '💧';
+            cup.onclick = () => toggleWater(i);
+            cupsEl.appendChild(cup);
+        }
+
+        function toggleWater(idx) {
+            const cups = cupsEl.children;
+            const isFilled = cups[idx].classList.contains('filled');
+            for (let i = 0; i < totalCups; i++) {
+                if (isFilled && i >= idx) cups[i].classList.remove('filled');
+                if (!isFilled && i <= idx) cups[i].classList.add('filled');
+            }
+            waterCount = isFilled ? idx : idx + 1;
+            updateWaterRing();
+        }
+
+        function updateWaterRing() {
+            const pct = waterCount / totalCups;
+            const circumference = 2 * Math.PI * 65;
+            document.getElementById('waterRing').style.strokeDashoffset = circumference * (1 - pct);
+            document.getElementById('waterAmount').textContent = Math.round(pct * 2000);
+        }
+        updateWaterRing();
+
+        // ── Exercise ──
+        const exercises = [
+            { type: 'run', name: '晨跑', min: 30, cal: 245 },
+            { type: 'yoga', name: '晨间瑜伽', min: 20, cal: 85 },
+            { type: 'swim', name: '游泳', min: 45, cal: 380 },
+        ];
+
+        const calPerMin = { run: 8.2, yoga: 4.2, swim: 8.5, bike: 6.8 };
+        const typeEmoji = { run: '🏃', yoga: '🧘', swim: '🏊', bike: '🚴' };
+        const typeName = { run: '跑步', yoga: '瑜伽', swim: '游泳', bike: '骑行' };
+
+        function renderExercises() {
+            const el = document.getElementById('exerciseList');
+            el.innerHTML = exercises.map(e => `
+                <div class="exercise-item">
+                    <div class="exercise-icon ${e.type}">${typeEmoji[e.type]}</div>
+                    <div class="exercise-info">
+                        <div class="name">${e.name}</div>
+                        <div class="detail">${e.min} 分钟</div>
+                    </div>
+                    <div class="exercise-cal">${e.cal} kcal</div>
+                </div>
+            `).join('');
+        }
+
+        function addExercise() {
+            const type = document.getElementById('exerciseType').value;
+            const min = parseInt(document.getElementById('exerciseMin').value);
+            if (!min || min <= 0) return;
+            const cal = Math.round(min * calPerMin[type]);
+            exercises.unshift({ type, name: typeName[type], min, cal });
+            renderExercises();
+            document.getElementById('exerciseMin').value = '';
+        }
+        renderExercises();
+
+        // ── Sleep ──
+        const sleepData = [
+            { day: '一', hours: 7.5 },
+            { day: '二', hours: 6.2 },
+            { day: '三', hours: 8.0 },
+            { day: '四', hours: 7.0 },
+            { day: '五', hours: 5.5 },
+            { day: '六', hours: 8.5 },
+            { day: '日', hours: 7.8 },
+        ];
+
+        function renderSleep() {
+            const maxH = 10;
+            const el = document.getElementById('sleepBars');
+            el.innerHTML = sleepData.map(d => {
+                const pct = (d.hours / maxH) * 100;
+                const cls = d.hours >= 7.5 ? 'good' : d.hours >= 6 ? 'ok' : 'bad';
+                return `
+                    <div class="sleep-bar-group">
+                        <div class="sleep-bar ${cls}" data-hours="${d.hours}h" style="height:0%"></div>
+                        <div class="sleep-day">${d.day}</div>
+                    </div>
+                `;
+            }).join('');
+
+            setTimeout(() => {
+                el.querySelectorAll('.sleep-bar').forEach((bar, i) => {
+                    bar.style.height = ((sleepData[i].hours / maxH) * 100) + '%';
+                });
+            }, 300);
+
+            const avg = (sleepData.reduce((s, d) => s + d.hours, 0) / sleepData.length).toFixed(1);
+            document.getElementById('sleepAvg').textContent = avg + 'h';
+        }
+        renderSleep();
+
+        // ── Tips ──
+        const tips = [
+            { text: '每天保持充足的饮水量（约2000ml），可以帮助身体排毒、促进新陈代谢，还能改善皮肤状态。建议每隔一小时喝一小杯水。', cat: '饮水健康' },
+            { text: '每晚保证7-8小时的优质睡眠，有助于身体修复和免疫力提升。尽量在23点前入睡，睡前一小时远离电子屏幕。', cat: '睡眠质量' },
+            { text: '每日至少30分钟中等强度运动，如快走、游泳或骑行。规律运动可以降低心血管疾病风险，改善情绪和认知功能。', cat: '运动健身' },
+            { text: '保持均衡饮食，每餐摄入充足的蔬菜和水果（至少五份/天），减少加工食品和含糖饮料的摄入。', cat: '饮食营养' },
+            { text: '学会管理压力，尝试每天进行5-10分钟的深呼吸或冥想练习。长期压力会影响免疫系统和消化功能。', cat: '心理健康' },
+            { text: '每工作45-50分钟，起身活动5分钟，做做伸展运动。久坐不动是现代人健康的隐形杀手。', cat: '工作习惯' },
+            { text: '定期进行健康体检，了解自己的身体状况。早期发现、早期干预是维护健康的最佳策略。', cat: '预防医学' },
+            { text: '维护社交关系对健康至关重要。研究表明，良好的社交网络可以降低抑郁风险，甚至延长寿命。', cat: '社交健康' },
+        ];
+        let tipIdx = 0;
+
+        function nextTip() {
+            tipIdx = (tipIdx + 1) % tips.length;
+            const quote = document.getElementById('tipQuote');
+            const meta = document.getElementById('tipMeta');
+            quote.style.opacity = '0';
+            meta.style.opacity = '0';
+            setTimeout(() => {
+                quote.textContent = tips[tipIdx].text;
+                meta.textContent = `— ${tips[tipIdx].cat} · 第 ${tipIdx + 1} 则`;
+                quote.style.opacity = '1';
+                meta.style.opacity = '1';
+            }, 250);
+        }
+
+        // ── Heart Rate simulation ──
+        setInterval(() => {
+            const bpm = 68 + Math.floor(Math.random() * 10);
+            document.getElementById('heartRate').textContent = bpm;
+        }, 3000);
+
+        // ── Weekly Plan ──
+        const planData = [
+            { name: '周一', emoji: '🏃', task: '晨跑 30 分钟', done: true },
+            { name: '周二', emoji: '🧘', task: '瑜伽 + 冥想', done: true },
+            { name: '周三', emoji: '🏊', task: '游泳 45 分钟', done: true },
+            { name: '周四', emoji: '🥗', task: '轻食日', done: true },
+            { name: '周五', emoji: '🚴', task: '骑行 40 分钟', done: false },
+            { name: '周六', emoji: '🌲', task: '户外徒步', done: false },
+            { name: '周日', emoji: '😴', task: '充分休息', done: false },
+        ];
+
+        function renderPlan() {
+            const today = now.getDay();
+            const todayIdx = today === 0 ? 6 : today - 1;
+            const el = document.getElementById('planGrid');
+            el.innerHTML = planData.map((d, i) => {
+                let cls = 'plan-day';
+                if (i === todayIdx) cls += ' today';
+                if (d.done) cls += ' completed';
+                return `
+                    <div class="${cls}" onclick="togglePlan(${i})">
+                        <div class="day-name">${d.name}</div>
+                        <div class="day-emoji">${d.emoji}</div>
+                        <div class="day-task">${d.task}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function togglePlan(idx) {
+            planData[idx].done = !planData[idx].done;
+            renderPlan();
+        }
+        renderPlan();
+
+        // ── Mood ──
+        let currentMood = 0;
+        const moodColors = { 1: '#e07a5f', 2: '#f2cc8f', 3: '#ddd', 4: '#52b788', 5: '#2d6a4f' };
+        const weekMoods = [4, 3, 5, 4, 2, 4, 0];
+
+        function setMood(m) {
+            currentMood = m;
+            document.querySelectorAll('.mood-btn').forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.mood) === m);
+            });
+            weekMoods[weekMoods.length - 1] = m;
+            renderMoodHistory();
+        }
+
+        function renderMoodHistory() {
+            const el = document.getElementById('moodHistory');
+            const labels = ['一','二','三','四','五','六','日'];
+            el.innerHTML = weekMoods.map((m, i) => {
+                const h = m > 0 ? m * 10 : 4;
+                const color = moodColors[m] || '#eee';
+                return `<div class="mood-dot" data-label="${labels[i]}" style="height:${h}px;background:${color}"></div>`;
+            }).join('');
+        }
+        renderMoodHistory();
+
+        // ── Local Storage persistence ──
+        function saveState() {
+            const state = {
+                water: waterCount,
+                exercises: exercises,
+                plan: planData,
+                mood: currentMood,
+                date: now.toDateString()
+            };
+            localStorage.setItem('vitalflow', JSON.stringify(state));
+        }
+
+        function loadState() {
+            const saved = localStorage.getItem('vitalflow');
+            if (!saved) return;
+            const state = JSON.parse(saved);
+            if (state.date !== now.toDateString()) return;
+            if (state.water) {
+                waterCount = state.water;
+                const cups = cupsEl.children;
+                for (let i = 0; i < waterCount; i++) cups[i].classList.add('filled');
+                updateWaterRing();
+            }
+        }
+        loadState();
+
+        // Auto-save on changes
+        setInterval(saveState, 5000);
+        window.addEventListener('beforeunload', saveState);
+    </script>
+</body>
+</html>
